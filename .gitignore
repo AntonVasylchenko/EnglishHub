@@ -1,1 +1,14 @@
-/target
+# Rust build artifacts
+/target/
+/crate/target/
+
+# Generated wasm-bindgen package
+/extension/pkg/
+
+# macOS
+.DS_Store
+
+# Editor files
+.idea/
+.vscode/
+*.swp
