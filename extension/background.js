@@ -62,16 +62,11 @@ async function handleRuntimeMessage(message, _sender, sendResponse) {
       JSON.parse(rawDictionaryResponse)
     );
 
-    if (!dictionaryResponse.success) {
-      console.log(dictionaryResponse.data);
-      throw new Error;
-    }
+    if (!dictionaryResponse.success) throw new Error;
 
     const { words: dictionaryWords } = JSON.parse(dictionaryResponse.data);
 
-    console.log("Dictionary words:", dictionaryWords);
-
-    await chrome.storage.local.set({ [WORDS_STORAGE_KEY]: Date.now() });
+    await chrome.storage.local.set({ [WORDS_STORAGE_KEY]: dictionaryWords });
 
     success = true;
     notification = "success";
