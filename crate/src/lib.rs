@@ -4,47 +4,47 @@ mod utils;
 
 use wasm_bindgen::prelude::*;
 
-use models::{DictinaryResponse, Dictionary, WordUnit};
+use models::{Action, Dictionary, DictionaryPayload, DictionaryResponse, WordEntry};
 
 #[wasm_bindgen]
-pub fn call_dictionary(payload: String) -> JsValue {
-    let mut response: DictinaryResponse = DictinaryResponse {
+pub fn process_dictionary(payload_json: String) -> JsValue {
+    let mut dictionary_response = DictionaryResponse {
         success: false,
         data: String::new(),
     };
 
-    let parsed_result: Result<models::Payload, String> =
-        utils::get_result(serde_json::from_str(&payload));
+    let parse_result: Result<DictionaryPayload, String> =
+        utils::map_error_to_string(serde_json::from_str(&payload_json));
 
-    if let Result::Err(error) = parsed_result {
-        response.data = error;
-        return JsValue::from_str(&serde_json::to_string_pretty(&response).unwrap());
+    if let Result::Err(error) = parse_result {
+        dictionary_response.data = error;
+        return JsValue::from_str(&serde_json::to_string_pretty(&dictionary_response).unwrap());
     }
 
-    let data: models::Payload = parsed_result.unwrap();
-    let mut dictionary: Dictionary = Dictionary::new(data.words);
+    let parsed_payload = parse_result.unwrap();
+    let mut dictionary = Dictionary::new(parsed_payload.words);
 
-    match data.message.action {
-        models::Action::ADD => {
-            let word_unit: WordUnit = WordUnit {
-                word: data.message.word,
+    match parsed_payload.message.action {
+        Action::Add => {
+            let word_entry = WordEntry {
+                word: parsed_payload.message.word,
                 translation: String::new(),
             };
-            dictionary.add(word_unit);
+            dictionary.add(word_entry);
         }
-        models::Action::EDIT => {}
-        models::Action::REMOVE => {}
+        Action::Edit => {}
+        Action::Remove => {}
     }
-    let dictionary_string: Result<String, String> =
-        utils::get_result(serde_json::to_string_pretty(&dictionary));
+    let serialized_dictionary: Result<String, String> =
+        utils::map_error_to_string(serde_json::to_string_pretty(&dictionary));
 
-    if let Result::Err(error) = dictionary_string {
-        response.data = error;
-        return JsValue::from_str(&serde_json::to_string_pretty(&response).unwrap());
+    if let Result::Err(error) = serialized_dictionary {
+        dictionary_response.data = error;
+        return JsValue::from_str(&serde_json::to_string_pretty(&dictionary_response).unwrap());
     }
 
-    response.success = true;
-    response.data = dictionary_string.unwrap();
+    dictionary_response.success = true;
+    dictionary_response.data = serialized_dictionary.unwrap();
 
-    JsValue::from_str(&serde_json::to_string_pretty(&response).unwrap())
+    JsValue::from_str(&serde_json::to_string_pretty(&dictionary_response).unwrap())
 }

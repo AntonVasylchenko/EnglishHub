@@ -1,70 +1,79 @@
 /** @type {HTMLButtonElement | null} */
-let createdButton = null;
+let saveButtonElement = null;
 /** @type {string} */
-let selectedText = "";
+let selectedWord = "";
 
 /**
- * @param {DOMRect} rect
+ * @param {DOMRect} selectionBounds
  * @returns {HTMLButtonElement}
  */
-function createFloatButton(rect) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.name = "save";
-  button.textContent = "Save";
-  button.classList.add("english-hub--float-button");
-  button.style.setProperty("--left", `${rect.left}px`);
-  button.style.setProperty("--top", `${rect.bottom + 8}px`);
-  button.addEventListener("click", saveWord);
-  return button;
+function createSaveButton(selectionBounds) {
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.name = "save";
+  saveButton.textContent = "Save";
+  saveButton.classList.add("english-hub--float-button");
+  saveButton.style.setProperty("--left", `${selectionBounds.left}px`);
+  saveButton.style.setProperty("--top", `${selectionBounds.bottom + 8}px`);
+  saveButton.addEventListener("click", handleSaveWord);
+  return saveButton;
 }
 
 /**
  * @returns {void}
  */
-function removeFloatButton() {
-  if (createdButton instanceof HTMLButtonElement) {
-    createdButton.remove();
-    createdButton = null;
+function removeSaveButton() {
+  if (saveButtonElement instanceof HTMLButtonElement) {
+    saveButtonElement.remove();
+    saveButtonElement = null;
   }
 }
 
 /**
- * @param {Selection} selection
+ * @param {Selection | null} selection
  * @returns {boolean}
  */
-function hasSelection(selection) {
+function hasNonEmptySelection(selection) {
   return (
     selection && selection.rangeCount > 0 && selection.toString().trim() !== ""
   );
 }
 
-async function saveWord() {
+/**
+ * @returns {Promise<void>}
+ */
+async function handleSaveWord() {
   try {
-    const response = await chrome.runtime.sendMessage({
+    const saveResponse = await chrome.runtime.sendMessage({
       action: "ADD",
-      word: selectedText,
+      word: selectedWord,
     });
 
-    console.log("response", response);
+    console.log("Save response:", saveResponse);
   } catch {
   } finally {
-    removeFloatButton();
+    removeSaveButton();
   }
 }
 
-document.addEventListener("selectionchange", function () {
-  let selection = window.getSelection();
-  if (hasSelection(selection) && selection.rangeCount > 0) {
-    const range = selection.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
-    removeFloatButton();
-    const button = createFloatButton(rect);
-    createdButton = button;
-    document.body.append(button);
-    selectedText = selection.toString();
+/**
+ * @returns {void}
+ */
+function handleSelectionChange() {
+  const currentSelection = window.getSelection();
+
+  if (hasNonEmptySelection(currentSelection) && currentSelection.rangeCount > 0) {
+    const selectionRange = currentSelection.getRangeAt(0);
+    const selectionBounds = selectionRange.getBoundingClientRect();
+
+    removeSaveButton();
+    saveButtonElement = createSaveButton(selectionBounds);
+    document.body.append(saveButtonElement);
+    selectedWord = currentSelection.toString().trim();
   } else {
-    removeFloatButton();
-    selectedText = "";
+    removeSaveButton();
+    selectedWord = "";
   }
-});
+}
+
+document.addEventListener("selectionchange", handleSelectionChange);

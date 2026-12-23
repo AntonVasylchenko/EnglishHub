@@ -1,83 +1,77 @@
-import init, { call_dictionary } from "./pkg/english_hub.js";
+import init, { process_dictionary } from "./pkg/english_hub.js";
 
-const KEY_STORAGE = "words";
+const WORDS_STORAGE_KEY = "words";
 
 init();
 
-chrome.runtime.onMessage.addListener(getMessage);
+chrome.runtime.onMessage.addListener(handleRuntimeMessage);
 
 /**
- * @typedef {Object} DictinaryResponse
+ * @typedef {Object} DictionaryResponse
  * @property {boolean} success
- * @property {String} data
+ * @property {string} data
  */
 
 /**
- * @typedef {{success: boolean;notification: string;}} SendPayload
+ * @typedef {{success: boolean; notification: string}} RuntimeResponsePayload
  */
 
 /**
- * @callback SendResponse
- * @param {SendPayload} payload
- * @returns {SendPayload}
+ * @typedef {"ADD" | "REMOVE" | "EDIT"} DictionaryAction
  */
 
 /**
- * @typedef {"ADD" | "REMOVE" | "EDIT"} Action
+ * @typedef {Object} WordEntry
+ * @property {string} word
+ * @property {string} translation
  */
 
 /**
- * @typedef {Object} Word
- * @property {String} word
- * @property {String} translation
+ * @typedef {WordEntry[]} DictionaryWords
  */
 
 /**
- * @typedef {Array<Word>} Words
+ * @typedef {Object} DictionaryMessage
+ * @property {DictionaryAction} action
+ * @property {string} word
  */
 
 /**
- * @typedef {Object} Message
- * @property {Action} action
- * @property {String} word
+ * @param {DictionaryMessage} message
+ * @param {unknown} _sender
+ * @param {(payload: RuntimeResponsePayload) => void} sendResponse
+ * @returns {Promise<void>}
  */
-
-/**
- *
- * @param {Message} message
- * @param {any} _
- * @param {SendResponse} sendResponse
- */
-async function getMessage(message, _, sendResponse) {
+async function handleRuntimeMessage(message, _sender, sendResponse) {
   let success;
   let notification;
 
   try {
-    const result = await chrome.storage.local.get(KEY_STORAGE);
-    const words = /** @type {Words} */ (result.words ?? []);
-    const payload = /** @type {{words:Words,message:Message}} */ ({
+    const result = await chrome.storage.local.get(WORDS_STORAGE_KEY);
+    const words = /** @type {DictionaryWords} */ (result.words ?? []);
+    const payload = /** @type {{words:DictionaryWords,message:DictionaryMessage}} */ ({
       words,
       message,
     });
 
-    let raw_dictionary = /** @type {string} */ (
-      call_dictionary(JSON.stringify(payload))
+    const rawDictionaryResponse = /** @type {string} */ (
+      process_dictionary(JSON.stringify(payload))
     );
 
-    let dictionary = /** @type {DictinaryResponse} */ (
-      JSON.parse(raw_dictionary)
+    const dictionaryResponse = /** @type {DictionaryResponse} */ (
+      JSON.parse(rawDictionaryResponse)
     );
 
-    if (!dictionary.success) {
-      console.log(dictionary.data);
+    if (!dictionaryResponse.success) {
+      console.log(dictionaryResponse.data);
       throw new Error;
     }
 
-    let { words: data_words } = JSON.parse(dictionary.data);
+    const { words: dictionaryWords } = JSON.parse(dictionaryResponse.data);
 
-    console.log("data_words", data_words);
+    console.log("Dictionary words:", dictionaryWords);
 
-    await chrome.storage.local.set({ [KEY_STORAGE]: Date.now() });
+    await chrome.storage.local.set({ [WORDS_STORAGE_KEY]: Date.now() });
 
     success = true;
     notification = "success";
