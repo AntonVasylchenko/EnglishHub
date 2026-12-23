@@ -1,0 +1,17 @@
+{
+  "name": "englishhub",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/AntonVasylchenko/EnglishHub#readme",
+  "bugs": {
+    "url": "https://github.com/AntonVasylchenko/EnglishHub/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AntonVasylchenko/EnglishHub.git"
+  },
+  "license": "ISC",
+  "scripts": {
+    "build": "cd crate \n wasm-pack build --target web --out-dir ../extension/pkg"
+  }
+}
